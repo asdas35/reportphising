@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Extractor URL Phising — Neon Glass</title>
+  <style>
+    body{
+      margin:0;
+      padding:0;
+      font-family:Arial, sans-serif;
+      background:#0a0f1f;
+      color:#e2e8f0;
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+      padding:40px 10px;
+      background:radial-gradient(circle at top, #1e3a8a33, #000);
+    }
+
+    .glass{
+      width:850px;
+      background:rgba(255,255,255,0.06);
+      backdrop-filter:blur(14px);
+      border-radius:20px;
+      padding:30px;
+      box-shadow:0 0 40px #00eaff33, inset 0 0 25px #00eaff22;
+      border:1px solid rgba(255,255,255,0.15);
+      position:relative;
+    }
+
+    .title{
+      font-size:28px;
+      font-weight:bold;
+      margin-bottom:10px;
+      text-shadow:0 0 10px #00eaff;
+    }
+
+    textarea{
+      width:100%;
+      height:180px;
+      border-radius:12px;
+      padding:12px;
+      background:#0f172a;
+      border:1px solid #334155;
+      color:#f1f5f9;
+      font-size:14px;
+      resize:none;
+      box-shadow:0 0 10px #00eaff22 inset;
+    }
+
+    .btn{
+      margin-top:12px;
+      padding:10px 20px;
+      border:0;
+      background:#00eaff;
+      color:#000;
+      font-weight:bold;
+      border-radius:10px;
+      cursor:pointer;
+      margin-right:8px;
+      transition:0.2s;
+      box-shadow:0 0 12px #00eaff88;
+    }
+    .btn:hover{
+      transform:scale(1.06);
+      box-shadow:0 0 20px #00eaffcc;
+    }
+
+    #hasil{
+      white-space:pre-line;
+      margin-top:20px;
+      padding:20px;
+      background:rgba(0,0,0,0.35);
+      border-radius:14px;
+      border:1px solid #334155;
+      min-height:120px;
+      box-shadow:inset 0 0 20px #00eaff33;
+    }
+
+    .batchBox{
+      border:1px solid #334155;
+      padding:14px;
+      border-radius:12px;
+      margin-bottom:14px;
+      background:rgba(0,0,0,0.35);
+      box-shadow:inset 0 0 12px #00eaff22;
+    }
+
+    /* MATRIX RAIN BACKGROUND */
+  canvas#matrixRain{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    z-index:-1;
+    background:transparent;
+    pointer-events:none;
+  }
+</style>
+</head>
+<body>
+<canvas id="matrixRain"></canvas>
+
+<div class="glass">
+  <div class="title">Extractor URL Phising </div>
+  <p>Tempel teks berisi "LINK PHISING:" atau "URL PHISING:" lalu klik Ekstrak.</p>
+
+  <textarea id="input"></textarea>
+  <br>
+  <button class="btn" onclick="extract()">Ekstrak URL</button>
+  <button class="btn" onclick="copyAll()">Copy Semua</button>
+  <button class="btn" onclick="clearAll()">Clear</button>
+
+  <div id="hasil"></div>
+</div>
+
+<script>
+let lastResults = [];
+
+function extract(){
+  const txt = document.getElementById("input").value;
+  const regex = /(LINK PHISING\s*:\s*|URL PHISING\s*:\s*)(https?:\/\/[^\s]+)/gi;
+
+  let hasil = [];
+  let match;
+
+  while ((match = regex.exec(txt)) !== null){
+      hasil.push("https://phish.report/" + match[2]);
+  }
+
+  lastResults = hasil;
+
+  if (hasil.length === 0){
+      document.getElementById("hasil").innerHTML = "<b style='color:#ff6b6b;'>Tidak ada URL ditemukan.</b>";
+      return;
+  }
+
+  // Kelompok per 5
+  const batches = [];
+  for (let i = 0; i < hasil.length; i += 5) {
+    batches.push(hasil.slice(i, i+5));
+  }
+
+  let out = "";
+  out += `<h3 style=\"margin-bottom:10px;text-shadow:0 0 10px #00eaff;\">Total URL: ${hasil.length} | Total Batch: ${batches.length}</h3>`;
+  out += `<button class='btn' onclick='openAllBatches()' style='margin-bottom:15px;'>Open Semua Batch</button>`;
+
+  batches.forEach((batch, i) => {
+    out += `
+      <div class='batchBox'>
+        <div style=\"display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;\">
+          <b style=\"text-shadow:0 0 8px #00eaff;\">Batch ${i+1} ( ${batch.length} URL )</b>
+          <div>
+            <button class='btn' style='padding:6px 10px;' onclick='openBatch(${i})'>Open</button>
+            <button class='btn' style='padding:6px 10px;' onclick='copyBatch(${i})'>Copy</button>
+          </div>
+        </div>
+        <pre style='margin:0; font-size:13px;'>${batch.join("\n")}</pre>
+      </div>
+    `;
+  });
+
+  document.getElementById("hasil").innerHTML = out;
+}
+
+function openBatch(i){
+  const batches = [];
+  for (let x = 0; x < lastResults.length; x += 5) {
+    batches.push(lastResults.slice(x, x+5));
+  }
+  batches[i].forEach(url => window.open(url, "_blank"));
+}
+
+function copyBatch(i){
+  const batches = [];
+  for (let x = 0; x < lastResults.length; x += 5) {
+    batches.push(lastResults.slice(x, x+5));
+  }
+  navigator.clipboard.writeText(batches[i].join("\n"));
+  alert("Batch berhasil disalin!");
+}
+
+function openAllBatches(){
+  for (let i = 0; i < lastResults.length; i += 5){
+    const group = lastResults.slice(i, i+5);
+    group.forEach(url => window.open(url, "_blank"));
+  }
+}
+
+function copyAll(){
+  if(lastResults.length === 0) return;
+  navigator.clipboard.writeText(lastResults.join("\n"));
+  alert("Semua URL berhasil disalin!");
+}
+
+function clearAll(){
+  document.getElementById("input").value = "";
+  document.getElementById("hasil").innerHTML = "";
+  lastResults = [];
+}
+// MATRIX RAIN EFFECT
+const canvas=document.getElementById('matrixRain');
+const ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+const chars='アカサタナハマヤラワ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const fontSize=16;
+const columns=Math.floor(canvas.width/fontSize);
+const drops=Array(columns).fill(1);
+function drawMatrix(){
+  ctx.fillStyle='rgba(0,0,0,0.05)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#00eaff';
+  ctx.font=fontSize+'px monospace';
+  drops.forEach((y,i)=>{
+    const text=chars[Math.floor(Math.random()*chars.length)];
+    ctx.fillText(text,i*fontSize,y*fontSize);
+    if(y*fontSize>canvas.height&&Math.random()>0.975) drops[i]=0;
+    drops[i]++;
+  });
+}
+setInterval(drawMatrix,40);
+</script>
+
+</body>
+</html>
